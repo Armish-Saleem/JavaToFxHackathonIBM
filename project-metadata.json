@@ -1,0 +1,914 @@
+{
+  "project": "Remote Patient Monitoring System (RPMS)",
+  "generated_from": "analysis of src/ and demo/ directories",
+  "files": [
+    {
+      "path": "src/JavaApplication24.java",
+      "package": "(default)",
+      "class_name": "JavaApplication24",
+      "responsibility": "Console application entry point; delegates immediately to MainMenu.showMainMenu()",
+      "important_methods": [
+        "main(String[])"
+      ],
+      "dependencies_calls": [
+        "Authentication.MainMenu.showMainMenu()"
+      ],
+      "console_io": "none directly",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "LOW — trivial entry point"
+    },
+    {
+      "path": "src/Authentication/MainMenu.java",
+      "package": "Authentication",
+      "class_name": "MainMenu",
+      "responsibility": "Top-level console do-while loop presenting sign-up / log-in / exit",
+      "important_methods": [
+        "showMainMenu()"
+      ],
+      "dependencies_calls": [
+        "Authentication.getInstance().signUp()",
+        "Authentication.getInstance().logIn()"
+      ],
+      "console_io": "Scanner reads choice integer; System.out menu text",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [
+        "Loop exits only when choice == 3"
+      ],
+      "migration_risk": "LOW — thin menu; replaced by MainController.showMainMenu() in FX"
+    },
+    {
+      "path": "src/Authentication/Authentication.java",
+      "package": "Authentication",
+      "class_name": "Authentication",
+      "responsibility": "Singleton; handles user registration and login via console or GUI",
+      "important_methods": [
+        "getInstance()",
+        "signUp()",
+        "logIn()",
+        "logInWithGui(email, password, Stage, MainController)"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.insertUser()",
+        "DatabaseManager.insertDoctor()",
+        "DatabaseManager.insertPatient()",
+        "DatabaseManager.getUserByEmailAndPassword()",
+        "Doctor.showDashboard()",
+        "Patient.showDashboard()",
+        "Administrator.showDashboard()",
+        "AppointmentManager.showDashboard()",
+        "MainController.initializeUserDashboard()",
+        "MainController.showLoginError()"
+      ],
+      "console_io": "Scanner for all sign-up fields in signUp(); login email/password in logIn()",
+      "javafx_usage": true,
+      "database_tables": ["user", "doctor", "patient"],
+      "external_services": [],
+      "business_rules": [
+        "Email must contain '@'",
+        "Password min 6 chars, must have upper/lower/symbol",
+        "Phone format: +92 followed by 10 digits",
+        "Age 1-110",
+        "Gender: male or female",
+        "Administrator email must be admin_RPMSproject@gmail.com",
+        "Appointment manager email must be apptManager_RPMSproject@gmail.com"
+      ],
+      "migration_risk": "MEDIUM — validation rules must be preserved; logInWithGui() already partially adapted for FX"
+    },
+    {
+      "path": "src/Authentication/DatabaseManager.java",
+      "package": "Authentication",
+      "class_name": "DatabaseManager",
+      "responsibility": "All JDBC database operations; ~1100 lines; the sole data-access layer for the legacy app",
+      "important_methods": [
+        "connect()",
+        "disconnect()",
+        "insertUser()",
+        "insertDoctor()",
+        "insertPatient()",
+        "insertVitals()",
+        "getPatientVitals()",
+        "insertAppointmentRequest()",
+        "updateAppointmentRequestStatus()",
+        "getPendingAppointmentRequests()",
+        "insertAppointment()",
+        "getConfirmedAppointments()",
+        "deleteAppointment()",
+        "assignPatientToDoctor()",
+        "getAssignedDoctorsForPatient()",
+        "getAssignedPatientsForDoctor()",
+        "getAllDoctors()",
+        "getAllPatients()",
+        "getPatientReports()",
+        "insertReport()",
+        "getPatientFeedbacks()",
+        "insertFeedback()",
+        "getPatientPrescriptions()",
+        "insertPrescription()",
+        "insertMessage()",
+        "getMessagesForUser()",
+        "deleteUser()",
+        "insertVitalPanicAlert()",
+        "insertPanicAlert()",
+        "getPanicAlertsForDoctor()",
+        "getAlarmingVitals()",
+        "updatePatientAge()",
+        "getUserByEmailAndPassword()"
+      ],
+      "dependencies_calls": [
+        "Patient", "Doctor", "Vitals", "Appointment", "AppointmentRequest",
+        "Prescription", "Feedback", "Report", "NotificationService", "PanicButton"
+      ],
+      "console_io": "System.err for error messages only",
+      "javafx_usage": false,
+      "database_tables": [
+        "user", "doctor", "patient", "patient_doctor", "vitals", "vitals_allergies",
+        "appointment_request", "appointment", "report", "prescription",
+        "prescription_medications", "feedback", "messages", "alert", "panic_alerts"
+      ],
+      "external_services": ["MySQL via JDBC (env: RPMS_DB_URL, RPMS_DB_USER, RPMS_DB_PASSWORD)"],
+      "business_rules": [
+        "Passwords stored as plain text in DB (security risk; do not replicate)",
+        "getAlarmingVitals() applies all 8 threshold checks in SQL query",
+        "insertPrescription() retries up to 3 times on duplicate UUID",
+        "insertReport() retries up to 3 times on duplicate UUID",
+        "deleteUser() cascades deletes to patient_doctor, appointment, feedback"
+      ],
+      "migration_risk": "HIGH — central coupling hotspot; called from 12+ classes; no transactions for many multi-step ops"
+    },
+    {
+      "path": "src/Authentication/User.java",
+      "package": "Authentication",
+      "class_name": "User",
+      "responsibility": "Base user entity; holds static global lists for in-memory user cache",
+      "important_methods": [
+        "saveUserToDatabase(DatabaseManager)",
+        "logOut()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.insertUser()",
+        "MainMenu.showMainMenu()"
+      ],
+      "console_io": "System.out in logOut()",
+      "javafx_usage": false,
+      "database_tables": ["user"],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "MEDIUM — static global state (users/doctors/patients) is a coupling hotspot; logOut() calls console MainMenu"
+    },
+    {
+      "path": "src/Authentication/Patient.java",
+      "package": "Authentication",
+      "class_name": "Patient",
+      "responsibility": "Patient entity; all patient-facing workflows; extends User",
+      "important_methods": [
+        "showDashboard()",
+        "uploadVitals()",
+        "requestAppointment()",
+        "showAllMyDoctors()",
+        "showMedicalHistory()",
+        "showmyfeedbacks()",
+        "showmyprescriptions()",
+        "showAllVitals()",
+        "showmyAppointments()",
+        "UpdateAge()",
+        "pressPanicButton()",
+        "TextChat()",
+        "VideoCall()",
+        "showNotifications()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getAssignedDoctorsForPatient()",
+        "DatabaseManager.getPatientVitals()",
+        "DatabaseManager.insertVitals()",
+        "DatabaseManager.getPatientReports()",
+        "DatabaseManager.getPatientFeedbacks()",
+        "DatabaseManager.getPatientPrescriptions()",
+        "DatabaseManager.getPatientAppointments()",
+        "DatabaseManager.updatePatientAge()",
+        "DatabaseManager.insertPanicAlert()",
+        "DatabaseManager.getMessagesForUser()",
+        "DatabaseManager.getAllPatients()",
+        "NotificationService.sendAlert()",
+        "AppointmentRequest.setAppointmentRequest()",
+        "ChatwithDoc.chat()",
+        "VideoChat.call()",
+        "PanicButton.sendAlert()"
+      ],
+      "console_io": "Scanner (showDashboard choice, UpdateAge); System.out throughout all workflow methods",
+      "javafx_usage": false,
+      "database_tables": ["patient", "user", "vitals", "vitals_allergies", "report", "feedback", "prescription", "prescription_medications", "appointment", "patient_doctor", "messages", "panic_alerts"],
+      "external_services": [],
+      "business_rules": [
+        "Must have at least one vitals record to request an appointment",
+        "Switch-fall-through bug in showDashboard() — no break statements",
+        "Vitals upload triggers NotificationService alert check"
+      ],
+      "migration_risk": "HIGH — console I/O in domain methods; switch fall-through; deeply coupled to DatabaseManager"
+    },
+    {
+      "path": "src/Authentication/Doctor.java",
+      "package": "Authentication",
+      "class_name": "Doctor",
+      "responsibility": "Doctor entity; all doctor-facing workflows; extends User",
+      "important_methods": [
+        "showDashboard()",
+        "showAllMyPatients()",
+        "writePrescription()",
+        "showmyAppointments()",
+        "showPatDetails()",
+        "provideFeedback()",
+        "MakeReport()",
+        "TextChat()",
+        "showNotifications()",
+        "showAlarmingVitals()",
+        "showPanics()",
+        "getPanicAlerts()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getAssignedPatientsForDoctor()",
+        "DatabaseManager.getDoctorAppointments()",
+        "DatabaseManager.getPatientVitals()",
+        "DatabaseManager.getPatientReports()",
+        "DatabaseManager.getPatientPrescriptions()",
+        "DatabaseManager.getPatientFeedbacks()",
+        "DatabaseManager.insertPrescription()",
+        "DatabaseManager.insertReport()",
+        "DatabaseManager.insertFeedback()",
+        "DatabaseManager.getAlarmingVitals()",
+        "DatabaseManager.getPanicAlertsForDoctor()",
+        "DatabaseManager.getMessagesForUser()",
+        "DatabaseManager.getAllDoctors()",
+        "Prescription.setPrescription()",
+        "Feedback.setFeedback()",
+        "Report.generateReport()",
+        "ChatwithPat.chat()"
+      ],
+      "console_io": "Scanner (showDashboard choice, writePrescription patient id, showPatDetails patient id, MakeReport patient id, provideFeedback patient id); System.out throughout",
+      "javafx_usage": false,
+      "database_tables": ["doctor", "user", "patient_doctor", "appointment", "vitals", "report", "prescription", "prescription_medications", "feedback", "messages", "panic_alerts", "alert"],
+      "external_services": [],
+      "business_rules": [
+        "Can only interact with assigned patients (via patient_doctor)",
+        "No break in showDashboard() switch (case 10 falls through to logOut)"
+      ],
+      "migration_risk": "HIGH — console I/O in domain; 11 workflows; all DB-coupled"
+    },
+    {
+      "path": "src/Authentication/Administrator.java",
+      "package": "Authentication",
+      "class_name": "Administrator",
+      "responsibility": "Administrator entity; user/doctor management and audit views; extends User",
+      "important_methods": [
+        "showDashboard()",
+        "removePatients()",
+        "removeDoctors()",
+        "showDoctors()",
+        "showPatients()",
+        "showallAppt()",
+        "getAllDoctors()",
+        "getAllPatients()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getAllPatients()",
+        "DatabaseManager.getAllDoctors()",
+        "DatabaseManager.deleteUser()",
+        "DatabaseManager.getConfirmedAppointments()"
+      ],
+      "console_io": "Scanner (showDashboard choice, removePatients id, removeDoctors id); System.out throughout",
+      "javafx_usage": false,
+      "database_tables": ["user", "patient", "doctor", "patient_doctor", "appointment", "feedback"],
+      "external_services": [],
+      "business_rules": [
+        "deleteUser() cascades to patient_doctor, appointment, feedback"
+      ],
+      "migration_risk": "MEDIUM — 5 workflows; simpler than Doctor/Patient; static dbManager field"
+    },
+    {
+      "path": "src/Authentication/AppointmentManager.java",
+      "package": "Authentication",
+      "class_name": "AppointmentManager",
+      "responsibility": "Appointment manager entity; manages appointment lifecycle; extends User",
+      "important_methods": [
+        "showDashboard()",
+        "viewApptReq()",
+        "confirmAppt()",
+        "cancelAppointment()",
+        "viewAppointments()",
+        "showPatients()",
+        "showDoctors()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getPendingAppointmentRequests()",
+        "DatabaseManager.getAllDoctors()",
+        "DatabaseManager.getAllPatients()",
+        "DatabaseManager.getConfirmedAppointments()",
+        "DatabaseManager.insertAppointment()",
+        "DatabaseManager.updateAppointmentRequestStatus()",
+        "DatabaseManager.deleteAppointment()",
+        "Appointment.setAppointment()",
+        "EmailReminders.sendNotification()",
+        "SMSReminders.sendNotification()"
+      ],
+      "console_io": "Scanner (showDashboard choice, confirmAppt request id, cancelAppointment id); System.out throughout",
+      "javafx_usage": false,
+      "database_tables": ["appointment_request", "appointment", "user", "patient", "doctor"],
+      "external_services": ["email (Jakarta Mail)", "SMS (Twilio)"],
+      "business_rules": [
+        "On confirm: inserts into appointment AND updates appointment_request status",
+        "On confirm: sends email and SMS reminders to patient and doctor",
+        "Cancel deletes from appointment table"
+      ],
+      "migration_risk": "HIGH — external service calls (email + SMS) on confirmation; must stub in migration"
+    },
+    {
+      "path": "src/Authentication/Vitals.java",
+      "package": "Authentication",
+      "class_name": "Vitals",
+      "responsibility": "Vitals entity; stores all measured values; implements 8 abnormality predicates; console data entry via setVitals()",
+      "important_methods": [
+        "setVitals(Patient)",
+        "isTemperatureAbnormal()",
+        "isBloodPressureAbnormal()",
+        "isHeartRateAbnormal()",
+        "isRespiratoryRateAbnormal()",
+        "isOxygenSaturationAbnormal()",
+        "isBloodSugarAbnormal()",
+        "isBMIAbnormal()",
+        "isAllergyAbnormal()",
+        "toString()"
+      ],
+      "dependencies_calls": ["Patient (for age and gender)"],
+      "console_io": "Scanner reads all 11 vitals fields in setVitals(); System.out prompts",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [
+        "Temperature abnormal: < 95 or > 103 °F",
+        "Systolic BP abnormal: < 90 or > 180 mmHg",
+        "Diastolic BP abnormal: < 60 or > 120 mmHg",
+        "Heart Rate abnormal: < 50 or > 120 bpm",
+        "Respiratory Rate abnormal: < 10 or > 24 breaths/min",
+        "Oxygen Saturation abnormal: < 92 %",
+        "Blood Sugar abnormal: < 60 or > 200 mg/dL",
+        "BMI abnormal: < 16 or > 40 (height in feet * 0.3048 = metres)",
+        "Allergy abnormal: count > 3 OR list contains 'anaphylaxis' or 'drug'",
+        "toString() appends '(!)' flag to each abnormal field"
+      ],
+      "migration_risk": "HIGH — console I/O tightly coupled inside the main critical domain object; the 8 predicates are the core business logic and must be preserved exactly"
+    },
+    {
+      "path": "src/Authentication/Appointment.java",
+      "package": "Authentication",
+      "class_name": "Appointment",
+      "responsibility": "Appointment entity; extends AppointmentRequest; setAppointment() assigns doctor via console I/O and DB",
+      "important_methods": [
+        "setAppointment(AppointmentRequest)",
+        "setAppointment(AppointmentRequest, Doctor, String date, String time)"
+      ],
+      "dependencies_calls": [
+        "User.patients (static)",
+        "User.doctors (static)",
+        "DatabaseManager.assignPatientToDoctor()"
+      ],
+      "console_io": "Scanner for doctor id, appointment date and time in setAppointment(AppointmentRequest)",
+      "javafx_usage": false,
+      "database_tables": ["appointment", "patient_doctor"],
+      "external_services": [],
+      "business_rules": [
+        "Sets appointment status to 'Confirmed'",
+        "Links patient to doctor in patient_doctor table",
+        "The second overload accepts doctor/date/time without console I/O (for GUI use)"
+      ],
+      "migration_risk": "MEDIUM — two overloads; console version searches stale static list; GUI overload is cleaner"
+    },
+    {
+      "path": "src/Authentication/AppointmentRequest.java",
+      "package": "Authentication",
+      "class_name": "AppointmentRequest",
+      "responsibility": "Appointment request entity; setAppointmentRequest() creates and persists a pending request",
+      "important_methods": [
+        "setAppointmentRequest(Patient)",
+        "setPatientVitals(Patient)",
+        "setPatientNameFromString(String)",
+        "setPatientVitalsDirectly(Vitals)"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getPatientVitals()",
+        "DatabaseManager.insertAppointmentRequest()"
+      ],
+      "console_io": "System.out prints patient details and vitals when creating request",
+      "javafx_usage": false,
+      "database_tables": ["appointment_request", "vitals"],
+      "external_services": [],
+      "business_rules": [
+        "Status starts as 'Pending'",
+        "Generates UUID as requestId",
+        "Attaches latest patient vitals to the request"
+      ],
+      "migration_risk": "LOW-MEDIUM — straightforward; side effects (DB insert + console prints) can be separated"
+    },
+    {
+      "path": "src/Authentication/Prescription.java",
+      "package": "Authentication",
+      "class_name": "Prescription",
+      "responsibility": "Prescription entity; setPrescription() collects medications via console and saves to DB",
+      "important_methods": [
+        "setPrescription(Doctor, Patient)",
+        "setPrescriptionID()",
+        "getMedications()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.insertPrescription()"
+      ],
+      "console_io": "Scanner for medication count and names in setPrescription(); System.out status",
+      "javafx_usage": false,
+      "database_tables": ["prescription", "prescription_medications"],
+      "external_services": [],
+      "business_rules": [
+        "dateIssued = LocalDate.now()",
+        "UUID retry on duplicate (up to 3 attempts)"
+      ],
+      "migration_risk": "MEDIUM — console I/O inside domain; DB inside domain method; both must be extracted"
+    },
+    {
+      "path": "src/Authentication/Feedback.java",
+      "package": "Authentication",
+      "class_name": "Feedback",
+      "responsibility": "Feedback entity; setFeedback() collects note via console and saves to DB",
+      "important_methods": [
+        "setFeedback(Doctor, Patient)",
+        "getFeedback()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.insertFeedback()"
+      ],
+      "console_io": "Scanner for feedback note in setFeedback(); System.out status",
+      "javafx_usage": false,
+      "database_tables": ["feedback"],
+      "external_services": [],
+      "business_rules": [
+        "dateIssued = LocalDate.now()"
+      ],
+      "migration_risk": "MEDIUM — console I/O inside domain; simple once extracted"
+    },
+    {
+      "path": "src/Authentication/Report.java",
+      "package": "Authentication",
+      "class_name": "Report",
+      "responsibility": "Report entity; generateReport() fetches vitals, collects diagnosis via console, saves to DB",
+      "important_methods": [
+        "generateReport(Doctor, Patient)",
+        "setreportID()",
+        "setfollowUpDate()"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getPatientVitals()",
+        "DatabaseManager.insertReport()"
+      ],
+      "console_io": "Scanner for diagnosis in generateReport(); System.out report details",
+      "javafx_usage": false,
+      "database_tables": ["report", "vitals"],
+      "external_services": [],
+      "business_rules": [
+        "followUpDate = today + 15 days",
+        "dateIssued = LocalDate.now()",
+        "UUID retry on duplicate"
+      ],
+      "migration_risk": "MEDIUM — console I/O + DB inside domain; follow-up date rule must be preserved"
+    },
+    {
+      "path": "src/Authentication/ReminderService.java",
+      "package": "Authentication",
+      "class_name": "ReminderService (file contains EmailReminders + SMSReminders)",
+      "responsibility": "Sends appointment reminder notifications via email (Jakarta Mail / Gmail SMTP) and SMS (Twilio)",
+      "important_methods": [
+        "EmailReminders.sendNotification(Appointment)",
+        "SMSReminders.sendNotification(Appointment)"
+      ],
+      "dependencies_calls": [
+        "Appointment.getP().getEmail()",
+        "Appointment.getD().getEmail()",
+        "Appointment.getP().getPhoneNumber()",
+        "Appointment.getD().getPhoneNumber()"
+      ],
+      "console_io": "System.out on success; System.err on failure",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [
+        "Gmail SMTP (env: RPMS_EMAIL_USER, RPMS_EMAIL_PASSWORD)",
+        "Twilio SMS (env: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER)"
+      ],
+      "business_rules": [
+        "Both patient and doctor receive reminders on appointment confirmation"
+      ],
+      "migration_risk": "HIGH — must be replaced with stub/no-op in all migration/demo work; credentials via env vars only"
+    },
+    {
+      "path": "src/Authentication/EmergencyAlertSystem.java",
+      "package": "Authentication",
+      "class_name": "EmergencyAlertSystem (abstract); NotificationService; PanicButton",
+      "responsibility": "Abstract alert hierarchy; NotificationService checks vitals thresholds and notifies doctors; PanicButton generates a panic alert",
+      "important_methods": [
+        "EmergencyAlertSystem(Patient)",
+        "NotificationService.sendAlert(Patient)",
+        "PanicButton.sendAlert(Patient)"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getPatientVitals()",
+        "Doctor.getAlerts()"
+      ],
+      "console_io": "System.out alert messages; System.out 'Alert sent'",
+      "javafx_usage": false,
+      "database_tables": ["vitals"],
+      "external_services": [],
+      "business_rules": [
+        "NotificationService duplicates all 8 vitals threshold checks (same rules as Vitals.java)",
+        "NotificationService adds alert messages to Doctor.alerts in-memory list",
+        "PanicButton creates a 'Panic Situation' alert",
+        "Blood sugar abnormal threshold in NotificationService is < 60 or > 120 (differs from Vitals.java which uses > 200 — BUG)"
+      ],
+      "migration_risk": "HIGH — duplicates threshold logic with a known inconsistency (blood sugar upper limit 120 vs 200); in-memory doctor notification is unreliable"
+    },
+    {
+      "path": "src/Authentication/ChatServer.java",
+      "package": "Authentication",
+      "class_name": "ChatServer (file contains ChatwithDoc, ChatwithPat, VideoChat)",
+      "responsibility": "DB-backed text chat between patient/doctor; VideoChat is a stub (prints 'Requesting video call!')",
+      "important_methods": [
+        "ChatwithDoc.chat(Patient)",
+        "ChatwithPat.chat(Doctor)",
+        "VideoChat.call(Patient)"
+      ],
+      "dependencies_calls": [
+        "DatabaseManager.getAssignedDoctorsForPatient()",
+        "DatabaseManager.getAssignedPatientsForDoctor()",
+        "DatabaseManager.insertMessage()"
+      ],
+      "console_io": "Scanner for phone number and message text; System.out status",
+      "javafx_usage": false,
+      "database_tables": ["messages", "patient_doctor"],
+      "external_services": [],
+      "business_rules": [
+        "Can only message assigned doctor/patient",
+        "Match by phone number",
+        "VideoCall is not implemented (stub)"
+      ],
+      "migration_risk": "MEDIUM — console I/O in domain; VideoChat is stub; chat is simple once extracted"
+    },
+    {
+      "path": "src/Authentication/MainFX.java",
+      "package": "Authentication",
+      "class_name": "MainFX",
+      "responsibility": "JavaFX Application; loads MainLayout.fxml; sets window title and minimum size",
+      "important_methods": [
+        "start(Stage)",
+        "main(String[])"
+      ],
+      "dependencies_calls": [
+        "FXMLLoader loading /Authentication/MainLayout.fxml"
+      ],
+      "console_io": "none",
+      "javafx_usage": true,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "LOW — thin launcher"
+    },
+    {
+      "path": "src/Authentication/MainController.java",
+      "package": "Authentication",
+      "class_name": "MainController",
+      "responsibility": "FXML controller for all four role dashboards (~3332 lines); God-class mixing UI, DB, stream redirection, threading, CSV, and business logic",
+      "important_methods": [
+        "initialize()",
+        "handleLogin()",
+        "handleSignUp()",
+        "initializeUserDashboard(User)",
+        "initializeDoctorDashboard(Doctor)",
+        "initializePatientDashboard(Patient)",
+        "initializeApptManagerDashboard(AppointmentManager)",
+        "initializeAdminDashboard(Administrator)",
+        "handleShowAllPatients()",
+        "handleShowAppointments()",
+        "handleProvideFeedback()",
+        "handleWritePrescription()",
+        "handleGenerateReport()",
+        "handleGenerateReportCsv()",
+        "handleDownloadPatientVitalsCsv()",
+        "handleShowPatientHistory()",
+        "handleShowDoctorNotifications()",
+        "handleShowAlarmingVitals()",
+        "handleShowPanics()",
+        "handleTextPatient()",
+        "handleLogout()",
+        "handleUploadVitals()",
+        "handleUploadVitalsCsv()",
+        "handleShowMyAppointments()",
+        "handleShowMyDoctors()",
+        "handleShowVitals()",
+        "handleShowFeedbacks()",
+        "handleShowPrescriptions()",
+        "handleShowMedicalHistory()",
+        "handleDownloadReportCsv()",
+        "handlePressPanicButton()",
+        "handleChatDoctor()",
+        "handleVideoCall()",
+        "handleRequestAppointment()",
+        "handleUpdateAge()",
+        "handleViewApptRequests()",
+        "handleConfirmAppointment()",
+        "handleCancelAppointment()",
+        "handleViewConfirmedAppointments()",
+        "handleShowAllPatientsApptMgr()",
+        "handleShowAllDoctorsApptMgr()",
+        "handleRemovePatient()",
+        "handleRemoveDoctor()",
+        "handleShowAllPatientsAdmin()",
+        "handleShowAllDoctorsAdmin()",
+        "handleViewConfirmedAppointmentsAdmin()"
+      ],
+      "dependencies_calls": [
+        "Authentication.getInstance().logInWithGui()",
+        "DatabaseManager (directly, multiple instances)",
+        "Doctor.* (all workflow methods)",
+        "Patient.* (all workflow methods)",
+        "Administrator.* (all workflow methods)",
+        "AppointmentManager.* (all workflow methods)",
+        "System.setIn() / System.setOut() for console method capture",
+        "ExecutorService for background DB operations",
+        "FileChooser for CSV",
+        "Platform.runLater() for UI updates"
+      ],
+      "console_io": "Redirects System.in and System.out to capture console-method outputs into TextFlow",
+      "javafx_usage": true,
+      "database_tables": ["all tables via DatabaseManager"],
+      "external_services": ["email via EmailReminders", "SMS via SMSReminders"],
+      "business_rules": [
+        "Re-implements sign-up validation (duplicates Authentication.signUp())",
+        "Report generation re-implements Report field-setting without calling generateReport()"
+      ],
+      "migration_risk": "CRITICAL — 3332-line god-class; must be decomposed per-workflow; never edit wholesale"
+    },
+    {
+      "path": "src/Authentication/MainLayout.fxml",
+      "package": "Authentication",
+      "class_name": "MainLayout (FXML)",
+      "responsibility": "Single FXML file for all four role dashboards; uses StackPane visibility switching",
+      "important_methods": [],
+      "dependencies_calls": [
+        "Authentication.MainController (fx:controller)"
+      ],
+      "console_io": "none",
+      "javafx_usage": true,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "HIGH — monolithic FXML; should be split into one FXML per role dashboard during migration"
+    },
+    {
+      "path": "demo/src/main/java/poc/domain/VitalsAlertService.java",
+      "package": "poc.domain",
+      "class_name": "VitalsAlertService",
+      "responsibility": "Clean, testable implementation of all 8 vitals alert rules; extracted from Vitals.java; no I/O or DB",
+      "important_methods": [
+        "evaluate(VitalsRecord, PatientRecord)"
+      ],
+      "dependencies_calls": ["VitalsRecord", "PatientRecord", "AlertResult"],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [
+        "8 rules identical to Vitals.java lines 66-79",
+        "Traceable per rule in Javadoc"
+      ],
+      "migration_risk": "NONE — canonical clean service; use as template for all future migration"
+    },
+    {
+      "path": "demo/src/main/java/poc/domain/VitalsRecord.java",
+      "package": "poc.domain",
+      "class_name": "VitalsRecord",
+      "responsibility": "Immutable Java record representing vitals; mirrors Vitals.java fields",
+      "important_methods": [],
+      "dependencies_calls": [],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — pure value object"
+    },
+    {
+      "path": "demo/src/main/java/poc/domain/AlertResult.java",
+      "package": "poc.domain",
+      "class_name": "AlertResult",
+      "responsibility": "Immutable value object holding alert evaluation result",
+      "important_methods": [
+        "hasAlert()",
+        "alertMessages()"
+      ],
+      "dependencies_calls": [],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — pure value object"
+    },
+    {
+      "path": "demo/src/main/java/poc/domain/PatientRecord.java",
+      "package": "poc.domain",
+      "class_name": "PatientRecord",
+      "responsibility": "Immutable Java record for patient identity; mirrors Patient.java identity fields",
+      "important_methods": [],
+      "dependencies_calls": [],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — pure value object"
+    },
+    {
+      "path": "demo/src/main/java/poc/data/PatientRepository.java",
+      "package": "poc.data",
+      "class_name": "PatientRepository (interface)",
+      "responsibility": "Repository interface for patient and vitals data access; abstracts data source",
+      "important_methods": [
+        "getAllPatients()",
+        "getLatestVitals(String patientId)"
+      ],
+      "dependencies_calls": [],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — clean interface"
+    },
+    {
+      "path": "demo/src/main/java/poc/data/SyntheticPatientRepository.java",
+      "package": "poc.data",
+      "class_name": "SyntheticPatientRepository",
+      "responsibility": "In-memory synthetic (fictional) data for demo; implements PatientRepository; no DB",
+      "important_methods": [
+        "getAllPatients()",
+        "getLatestVitals(String)"
+      ],
+      "dependencies_calls": [],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [
+        "P001 Alice Nguyen — all normal, no alert",
+        "P002 Bob Lawson — temperature 107°F, rule 1 only",
+        "P003 Carol Singh — O2 88%, rule 5 only",
+        "P004 David Okafor — temperature 107, heart rate 135, O2 88%, rules 1+3+5"
+      ],
+      "migration_risk": "NONE — synthetic data; safe reference implementation"
+    },
+    {
+      "path": "demo/src/main/java/poc/app/PatientMonitoringService.java",
+      "package": "poc.app",
+      "class_name": "PatientMonitoringService",
+      "responsibility": "Application service facade coordinating repository and alert evaluation",
+      "important_methods": [
+        "getPatients()",
+        "getPatientDetail(String patientId)"
+      ],
+      "dependencies_calls": [
+        "PatientRepository",
+        "VitalsAlertService"
+      ],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — clean service pattern; use as template"
+    },
+    {
+      "path": "demo/src/main/java/poc/ui/DemoApp.java",
+      "package": "poc.ui",
+      "class_name": "DemoApp",
+      "responsibility": "JavaFX Application entry point for the demo vertical slice",
+      "important_methods": [
+        "start(Stage)",
+        "main(String[])"
+      ],
+      "dependencies_calls": [
+        "FXMLLoader loading DemoView.fxml"
+      ],
+      "console_io": "none",
+      "javafx_usage": true,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE"
+    },
+    {
+      "path": "demo/src/main/java/poc/ui/DemoController.java",
+      "package": "poc.ui",
+      "class_name": "DemoController",
+      "responsibility": "Thin FXML controller; no DB, no SQL, no Authentication imports; delegates to PatientMonitoringService",
+      "important_methods": [
+        "initialize()",
+        "showPatientDetail(PatientDetail)"
+      ],
+      "dependencies_calls": [
+        "PatientMonitoringService",
+        "SyntheticPatientRepository",
+        "VitalsAlertService"
+      ],
+      "console_io": "none",
+      "javafx_usage": true,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [
+        "Displays alert banner with .banner-alert CSS class when hasAlert() is true",
+        "BMI calculated in controller for display only (not for alert logic)"
+      ],
+      "migration_risk": "NONE — reference pattern for future controllers"
+    },
+    {
+      "path": "demo/src/main/resources/poc/ui/DemoView.fxml",
+      "package": "poc.ui",
+      "class_name": "DemoView (FXML)",
+      "responsibility": "JavaFX layout for the demo vertical slice: patient list + vitals panel + alert banner",
+      "important_methods": [],
+      "dependencies_calls": ["poc.ui.DemoController"],
+      "console_io": "none",
+      "javafx_usage": true,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE"
+    },
+    {
+      "path": "demo/src/test/java/poc/domain/VitalsAlertServiceTest.java",
+      "package": "poc.domain",
+      "class_name": "VitalsAlertServiceTest",
+      "responsibility": "JUnit 5 parity tests for VitalsAlertService; 11 test methods covering all 8 rules",
+      "important_methods": [
+        "normalVitals_noAlert()",
+        "highTemperature_triggersAlert()",
+        "lowTemperature_triggersAlert()",
+        "abnormalBloodPressure_triggersAlert()",
+        "abnormalHeartRate_triggersAlert()",
+        "abnormalRespiratoryRate_triggersAlert()",
+        "lowOxygenSaturation_triggersAlert()",
+        "highBloodSugar_triggersAlert()",
+        "abnormalBMI_triggersAlert()",
+        "anaphylaxisAllergy_triggersAlert()",
+        "multipleAlerts_allMessagesReported()"
+      ],
+      "dependencies_calls": ["VitalsAlertService", "VitalsRecord", "PatientRecord", "AlertResult"],
+      "console_io": "none",
+      "javafx_usage": false,
+      "database_tables": [],
+      "external_services": [],
+      "business_rules": [],
+      "migration_risk": "NONE — tests; run with mvn test in demo/"
+    }
+  ],
+  "database_schema_tables": [
+    "user", "doctor", "patient", "patient_doctor",
+    "vitals", "vitals_allergies",
+    "appointment_request", "appointment",
+    "report", "prescription", "prescription_medications",
+    "feedback", "messages", "alert", "panic_alerts"
+  ],
+  "coupling_hotspots": [
+    {
+      "name": "DatabaseManager",
+      "reason": "Called directly from 12+ classes; no repository abstraction",
+      "callers": ["Patient", "Doctor", "Administrator", "AppointmentManager", "Authentication", "AppointmentRequest", "Appointment", "Prescription", "Feedback", "Report", "ChatServer", "EmergencyAlertSystem", "MainController"]
+    },
+    {
+      "name": "MainController",
+      "reason": "3332-line god-class; all four role dashboards in one file",
+      "callers": ["MainFX", "Authentication.logInWithGui()"]
+    },
+    {
+      "name": "User.users/doctors/patients (static)",
+      "reason": "Static mutable global state shared across classes",
+      "callers": ["Authentication", "AppointmentManager.confirmAppt()", "Appointment.setAppointment()"]
+    },
+    {
+      "name": "Vitals.setVitals()",
+      "reason": "Core domain data-entry method tightly couples Scanner I/O with domain construction",
+      "callers": ["Patient.uploadVitals()"]
+    },
+    {
+      "name": "NotificationService.sendAlert()",
+      "reason": "Duplicates 8 vitals threshold checks with one known inconsistency (blood sugar > 120 vs > 200)",
+      "callers": ["Patient.uploadVitals()"]
+    }
+  ]
+}
